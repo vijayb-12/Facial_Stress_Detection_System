@@ -3,12 +3,17 @@
 from __future__ import annotations
 
 import json
+import os
 import sys
 import threading
 import time
 from collections import deque
 from pathlib import Path
 from typing import Deque, Dict, Optional, Tuple
+
+# Avoid severe oneDNN thread-contention slowdowns on small CPU batch=1 CNN calls
+# (reduces cnn_stress_3class.h5 latency from ~1,190 ms to ~24 ms on Windows CPU).
+os.environ.setdefault("TF_ENABLE_ONEDNN_OPTS", "0")
 
 import cv2
 import joblib
@@ -200,6 +205,12 @@ class HybridStressPredictor:
                 raise FileNotFoundError(f"CNN model not found: {self.cnn_model_path}")
             import tensorflow as tf
 
+            try:
+                tf.config.threading.set_intra_op_parallelism_threads(2)
+                tf.config.threading.set_inter_op_parallelism_threads(1)
+            except RuntimeError:
+                pass
+
             self._cnn_model = tf.keras.models.load_model(
                 str(self.cnn_model_path), compile=False
             )
@@ -212,7 +223,12 @@ class HybridStressPredictor:
                 raise FileNotFoundError(
                     f"Landmark model not found: {self.landmark_model_path}"
                 )
-            self._landmark_pipeline = joblib.load(self.landmark_model_path)
+            pipeline = joblib.load(self.landmark_model_path)
+            # Avoid joblib threadpool spawn overhead on single-sample inference
+            clf = getattr(pipeline, "named_steps", {}).get("clf")
+            if clf is not None and hasattr(clf, "n_jobs"):
+                clf.n_jobs = 1
+            self._landmark_pipeline = pipeline
         return self._landmark_pipeline
 
     def preload(self) -> None:

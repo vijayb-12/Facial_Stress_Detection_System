@@ -8,6 +8,10 @@ Features a 2-tab layout:
 from __future__ import annotations
 
 import os
+
+# Must be set before TensorFlow/MediaPipe import to avoid oneDNN CPU contention
+os.environ.setdefault("TF_ENABLE_ONEDNN_OPTS", "0")
+
 import tempfile
 import threading
 import time
