@@ -58,9 +58,40 @@ MODE_MAP = {
     "CNN (3-class)": "cnn",
 }
 
-RTC_CONFIGURATION = {
-    "iceServers": [{"urls": ["stun:stun.l.google.com:19302"]}]
-}
+DEFAULT_ICE_SERVERS = [{"urls": ["stun:stun.l.google.com:19302"]}]
+
+
+@st.cache_data(ttl=3600, show_spinner=False)
+def get_ice_servers() -> list[dict]:
+    """Return Twilio TURN/STUN ICE servers if configured in st.secrets, else Google STUN.
+
+    Supports both:
+    1. Standard API Key auth: TWILIO_ACCOUNT_SID + TWILIO_API_KEY_SID + TWILIO_API_KEY_SECRET
+    2. Auth Token fallback:   TWILIO_ACCOUNT_SID + TWILIO_AUTH_TOKEN
+    """
+    try:
+        account_sid = st.secrets.get("TWILIO_ACCOUNT_SID")
+        api_key_sid = st.secrets.get("TWILIO_API_KEY_SID")
+        api_key_secret = st.secrets.get("TWILIO_API_KEY_SECRET")
+        auth_token = st.secrets.get("TWILIO_AUTH_TOKEN")
+
+        if account_sid and api_key_sid and api_key_secret:
+            from twilio.rest import Client
+
+            client = Client(api_key_sid, api_key_secret, account_sid)
+            token = client.tokens.create()
+            if token.ice_servers:
+                return token.ice_servers
+        elif account_sid and auth_token:
+            from twilio.rest import Client
+
+            client = Client(account_sid, auth_token)
+            token = client.tokens.create()
+            if token.ice_servers:
+                return token.ice_servers
+    except Exception:
+        pass
+    return DEFAULT_ICE_SERVERS
 
 st.markdown(
     """
@@ -590,7 +621,7 @@ def render_realtime_tab(
             video_processor_factory=StressVideoProcessor,
             async_processing=True,
             media_stream_constraints={"video": True, "audio": False},
-            rtc_configuration=RTC_CONFIGURATION,
+            rtc_configuration={"iceServers": get_ice_servers()},
         )
         if ctx.video_processor is not None:
             ctx.video_processor.update_config(
