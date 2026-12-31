@@ -1,0 +1,81 @@
+{
+  "model_name": "StandardScaler + RandomForestClassifier (200 trees, balanced)",
+  "trained_at_utc": "2026-12-31T05:50:34.751524+00:00",
+  "source_csv_name": "datan.csv",
+  "dataset_total_rows": 14265,
+  "dataset_valid_rows": 14265,
+  "dataset_dropped_rows": 0,
+  "train_samples": 11412,
+  "test_samples": 2853,
+  "class_labels": [
+    "neutral",
+    "non_stress",
+    "stress"
+  ],
+  "class_counts": {
+    "neutral": 4605,
+    "non_stress": 4288,
+    "stress": 5372
+  },
+  "feature_count": 936,
+  "normalization": "centroid-centered, isotropic RMS-radius normalized per face",
+  "accuracy": 0.9923,
+  "macro_f1": 0.9924,
+  "classification_report": {
+    "neutral": {
+      "precision": 0.9945533769063181,
+      "recall": 0.991313789359392,
+      "f1-score": 0.9929309407286568,
+      "support": 921.0
+    },
+    "non_stress": {
+      "precision": 0.9930151338766007,
+      "recall": 0.9941724941724942,
+      "f1-score": 0.9935934769947583,
+      "support": 858.0
+    },
+    "stress": {
+      "precision": 0.9897769516728625,
+      "recall": 0.9916201117318436,
+      "f1-score": 0.9906976744186047,
+      "support": 1074.0
+    },
+    "accuracy": 0.9922888187872415,
+    "macro avg": {
+      "precision": 0.9924484874852603,
+      "recall": 0.9923687984212433,
+      "f1-score": 0.9924073640473399,
+      "support": 2853.0
+    },
+    "weighted avg": {
+      "precision": 0.9922927063068687,
+      "recall": 0.9922888187872415,
+      "f1-score": 0.9922894854532693,
+      "support": 2853.0
+    }
+  },
+  "confusion_matrix": [
+    [
+      913,
+      1,
+      7
+    ],
+    [
+      1,
+      853,
+      4
+    ],
+    [
+      4,
+      5,
+      1065
+    ]
+  ],
+  "model_size_mb": 2.9,
+  "pipeline_classes": [
+    "neutral",
+    "non_stress",
+    "stress"
+  ],
+  "notes": "Landmarks are normalized per face before StandardScaler to remove screen-position and scale leakage found in raw datan.csv pixel coordinates. Because datan.csv contains sequential video frames, random stratified split accuracy reflects within-dataset performance and can be optimistic on unseen subjects."
+}
